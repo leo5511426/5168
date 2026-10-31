@@ -746,28 +746,26 @@
             let mainMachine = targetLogs.length === 1 ? targetLogs[0].machine_id : '多機台混合';
             let summaryNames = targetLogs.map(l => l.file_name).join(', ');
 
-            // A4 黑白 20 面優惠：只累計「本次結帳中 A4 黑白項目」的總面數。
-            // 其他尺寸（B5／B4／A3）可混合結帳，不會影響 A4 優惠資格，也不套用 A4 優惠價。
-            // 例：A4 黑白 10 面 + A4 黑白 10 面 + B5 黑白 30 面 => A4 共 20 面，A4 套 0.5 元/面，B5 照原價。
+            // A4 黑白滿 20 面後採優惠單價；單／雙面只影響實際用紙張數，不改變列印面數計價。
+            // 這裡不能拿 actualSheets（紙張張數）當計價數量，也不能再把總價除以 2。
             const checkoutA4BwTotalFaces = confirmedSettings.reduce((sum, item) => {
                 if (item.size !== 'A4' || item.color !== 'BW') return sum;
-                return sum + ((parseInt(item.pages) || 0) * (parseInt(item.copies) || 0));
+                return sum + (Number(item.pages) * Number(item.copies));
             }, 0);
             const applyA4BatchDiscount = checkoutA4BwTotalFaces >= 20;
-            // 優惠提示只在「A4 黑白滿 20 面」且優惠價格設定為 0.5 元／面時顯示。
-            // 若管理員把滿 20 面價格改成其他金額，仍依設定價格計價，但不顯示 0.5 元優惠提示。
             const showA4HalfPriceNotice = applyA4BatchDiscount && Number(priceConfig.a4_bw_disc) === 0.5;
 
             confirmedSettings.forEach(item => {
                 const log = item.log;
-                let totalCalculatedPages = item.pages * item.copies; // 實際列印總面數
-                let actualSheets = calculatePhysicalSheets(item.pages, item.copies, item.sides);
-                totalDocumentPagesAll += item.pages;
+                const totalCalculatedPages = Number(item.pages) * Number(item.copies); // 列印面數
+                const actualSheets = calculatePhysicalSheets(item.pages, item.copies, item.sides); // 實際用紙張數
+                totalDocumentPagesAll += Number(item.pages);
                 totalFacesAll += totalCalculatedPages;
                 totalSheetsAll += actualSheets;
                 paperSizeTotals[item.size] = (paperSizeTotals[item.size] || 0) + actualSheets;
-                
-                let unitPrice = 0; let sizeColor = `${item.size}_${item.color}`;
+
+                const sizeColor = `${item.size}_${item.color}`;
+                let unitPrice = 0;
                 if (sizeColor === "A4_BW") unitPrice = applyA4BatchDiscount ? priceConfig.a4_bw_disc : priceConfig.a4_bw;
                 else if (sizeColor === "B5_BW") unitPrice = priceConfig.b5_bw;
                 else if (sizeColor === "B4_BW") unitPrice = priceConfig.b4_bw;
@@ -777,14 +775,15 @@
                 else if (sizeColor === "B4_COLOR") unitPrice = priceConfig.b4_color;
                 else if (sizeColor === "A3_COLOR") unitPrice = priceConfig.a3_color;
 
-                let subtotal = Math.ceil(totalCalculatedPages * unitPrice);
+                // 單面：964 面 × $0.5 = $482；雙面列印也按面數收費，僅實際用紙張數減半。
+                const subtotal = Math.ceil(totalCalculatedPages * unitPrice);
                 totalAmount += subtotal;
-                if(item.color === 'COLOR') colorAmount += subtotal; else bwAmount += subtotal;
+                if (item.color === 'COLOR') colorAmount += subtotal; else bwAmount += subtotal;
 
-                let dt = new Date(log.date_time);
-                let timeStr = isNaN(dt) ? '' : `${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
-                let shortFile = log.file_name.length > 15 ? log.file_name.substring(0, 15) + '...' : log.file_name;
-                let machineName = log.machine_id.includes('彩色')?'彩色機': (log.global_id.startsWith('Manual_')?'手動前台':'黑白機');
+                const dt = new Date(log.date_time);
+                const timeStr = isNaN(dt) ? '' : `${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+                const shortFile = log.file_name.length > 15 ? log.file_name.substring(0, 15) + '...' : log.file_name;
+                const machineName = log.machine_id.includes('彩色') ? '彩色機' : (log.global_id.startsWith('Manual_') ? '手動前台' : '黑白機');
 
                 detailsHtml += `<tr>
                     <td class="text-secondary small text-nowrap">${timeStr}</td>
@@ -798,7 +797,7 @@
                     <td class="text-center">${item.pages}</td>
                     <td class="text-center">${totalCalculatedPages}</td>
                     <td class="text-center fw-bold text-success">${actualSheets}</td>
-                    <td class="text-end fw-bold text-primary">$${subtotal}</td>
+                    <td class="text-end fw-bold text-primary">${subtotal}</td>
                 </tr>`;
 
                 txDetailsArray.push({
