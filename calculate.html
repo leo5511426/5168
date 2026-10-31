@@ -775,8 +775,8 @@
                 else if (sizeColor === "B4_COLOR") unitPrice = priceConfig.b4_color;
                 else if (sizeColor === "A3_COLOR") unitPrice = priceConfig.a3_color;
 
-                // 單面：964 面 × $0.5 = $482；雙面列印也按面數收費，僅實際用紙張數減半。
-                const subtotal = Math.ceil(totalCalculatedPages * unitPrice);
+                // 各檔案先保留精確小計，不要逐筆向上取整，否則大量奇數頁文件會累積多收。
+                const subtotal = totalCalculatedPages * unitPrice;
                 totalAmount += subtotal;
                 if (item.color === 'COLOR') colorAmount += subtotal; else bwAmount += subtotal;
 
@@ -797,7 +797,7 @@
                     <td class="text-center">${item.pages}</td>
                     <td class="text-center">${totalCalculatedPages}</td>
                     <td class="text-center fw-bold text-success">${actualSheets}</td>
-                    <td class="text-end fw-bold text-primary">${subtotal}</td>
+                    <td class="text-end fw-bold text-primary">${Number(subtotal.toFixed(2))}</td>
                 </tr>`;
 
                 txDetailsArray.push({
@@ -810,6 +810,9 @@
                     pages: item.pages, copies: item.copies, totalPages: totalCalculatedPages, actualSheets: actualSheets, subtotal: subtotal
                 });
             });
+
+            // 僅在整筆交易加總後進位一次，避免每個檔案各自進位造成金額膨脹。
+            totalAmount = Math.ceil(totalAmount - 1e-9);
 
             const { isConfirmed: summaryConfirmed } = await Swal.fire({
                 title: '<i class="fa-solid fa-list-check text-primary me-2"></i>收銀明細確認', width: 750,
