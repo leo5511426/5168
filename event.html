@@ -30,6 +30,7 @@
 .option-box{border:1px solid #edd1d9;border-radius:16px;padding:14px;background:#fff}
 .option-box label{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px;border-radius:10px}
 .option-box label:hover{background:#fff5f8}
+.modal-body .form-label,.modal-body .alert span,.modal-body .alert b,.modal-body .fs-5,.modal-body .d-flex span,.modal-body .d-flex b{font-weight:800}
 .notice-strip{display:none;position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:3000;min-width:min(92vw,520px);padding:14px 18px;border-radius:14px;background:#8e254c;color:#fff;font-weight:900;text-align:center;box-shadow:0 12px 30px #4b182b44}
 .notice-strip.show{display:block;animation:noticeIn .18s ease-out}
 @keyframes noticeIn{from{transform:translate(-50%,-12px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
@@ -83,7 +84,6 @@
 </div></div></div></div>
 </div>
 
-<div class="col-xl-4"><div class="panel"><h2 class="section-title h5 mb-2">商品操作</h2><div class="subtle">其他功能請由上方操作按鈕開啟。</div></div></div>
 </div>
 <div class="modal fade feature-modal" id="historyModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-clock-rotate-left me-2"></i>活動交易紀錄</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="history-list"></div></div></div></div></div>
 <div class="modal fade feature-modal" id="helpModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-circle-info me-2"></i>使用說明</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="option-box"><b>商品</b><ul class="mb-0 mt-2"><li>所有商品都必須選擇規格。</li><li>水果撈規格可複選。</li><li>選好規格後才會加入購物車。</li></ul></div><div class="option-box mt-3"><b>園遊券</b><ul class="mb-0 mt-2"><li>每張折抵 $70。</li><li>可使用多張。</li><li>可搭配現金支付。</li></ul></div><div class="option-box mt-3"><b>操作提示</b><div class="small text-secondary mt-2">每個重要動作都會在畫面上方或中央顯示醒目提示。</div></div></div></div></div></div>
@@ -116,7 +116,7 @@ function chooseProduct(key){
  let html="";
  if(key==="fruit"){html='<div class="option-box text-start"><div class="fw-bold mb-2">水果撈規格（可複選）</div><label><input type="checkbox" name="fruitOpt" value="橘子"> 橘子</label><label><input type="checkbox" name="fruitOpt" value="葡萄"> 葡萄</label><label><input type="checkbox" name="fruitOpt" value="藍莓"> 藍莓</label><label><input type="checkbox" name="fruitOpt" value="芭樂"> 芭樂</label><label><input type="checkbox" name="fruitOpt" value="水梨"> 水梨</label><label><input type="checkbox" name="fruitOpt" value="果凍條"> 果凍條</label><label><input type="checkbox" name="fruitOpt" value="小熊軟糖"> 小熊軟糖</label></div>'}
  if(key==="pancake"){html='<div class="option-box text-start"><div class="fw-bold mb-2">鬆餅規格（單選）</div><label><input type="radio" name="pancakeOpt" value="蜂蜜"> 蜂蜜</label><label><input type="radio" name="pancakeOpt" value="巧克力"> 巧克力</label><label><input type="radio" name="pancakeOpt" value="綜合"> 綜合</label></div>'}
- if(key==="set"){html='<div class="option-box text-start"><div class="fw-bold mb-2">套餐規格（單選）</div><label><input type="radio" name="setOpt" value="水果撈＋鬆餅"> 水果撈＋鬆餅</label><label><input type="radio" name="setOpt" value="其他套餐規格"> 其他套餐規格</label></div>'}
+ if(key==="set"){html='<div class="option-box text-start"><div class="fw-bold mb-2">套餐規格</div><label><input type="radio" name="setOpt" value="水果撈＋鬆餅"> 水果撈＋鬆餅</label></div>'}
  Swal.fire({title:"選擇"+p.name+"規格",html:html,showCancelButton:true,confirmButtonText:"加入購物車",cancelButtonText:"取消",confirmButtonColor:"#8e254c",preConfirm:()=>{const sel=[...document.querySelectorAll('input[name="'+(key==="fruit"?"fruitOpt":key==="pancake"?"pancakeOpt":"setOpt")+'"]:checked')].map(x=>x.value);if(!sel.length){Swal.showValidationMessage("請至少選擇一項規格。");return false}return sel}}).then(r=>{if(!r.isConfirmed)return;const option=r.value.join("、");cart.push({code:p.code,name:p.name,option,price:p.price,qty:1});renderCart();flashNotice(p.name+"已加入購物車","success")})
 }
 function addProduct(key){chooseProduct(key)}
@@ -141,7 +141,91 @@ async function startCheckout(){
  const amount=cartTotal();
  const r=await Swal.fire({
   title:"園遊會結帳",
-  html:'<div class="text-start"><div class="mb-3">'+cart.map(x=>'<div class="d-flex justify-content-between"><span>'+esc(x.name)+'（'+esc(x.option)+'） × '+x.qty+'</span><b>$'+(x.price*x.qty)+'</b></div>').join("")+'</div><hr><div class="d-flex justify-content-between fs-5"><b>應收</b><b class="text-danger">$'+amount+'</b></div><div class="mt-3"><label class="form-label fw-bold">園遊券張數</label><div class="input-group input-group-lg"><button type="button" class="btn btn-outline-secondary" onclick="changeVoucher(-1)" aria-label="減少園遊券">−</button><input id="event-voucher" type="number" class="form-control text-center fw-bold" min="0" max="'+Math.floor(amount/70)+'" value="0"><button type="button" class="btn btn-outline-secondary" onclick="changeVoucher(1)" aria-label="增加園遊券">＋</button></div><div class="form-text">每張折抵 $70，可使用多張。按 ＋／− 調整張數，也可直接輸入。</div></div><div class="mt-3"><label class="form-label fw-bold">現金</label><input id="event-cash" type="number" class="form-control form-control-lg text-center" min="0" value="'+amount+'"></div><div class="alert alert-light border mt-3"><div class="d-flex justify-content-between"><span>園遊券折抵</span><b id="voucher-display">$0</b></div><div class="d-flex justify-content-between"><span>現金應收</span><b id="cash-due-display">$'+amount+'</b></div><div class="d-flex justify-content-between text-danger"><span>找零</span><b id="change-display">$0</b></div></div></div>',
+  html:'<div class="text-start"><div class="mb-3">'+cart.map(x=>'<div class="d-flex justify-content-between"><span>'+esc(x.name)+'（'+esc(x.option)+'） × '+x.qty+'</span><b>$'+(x.price*x.qty)+'</b></div>').join("")+'</div><hr><div class="d-flex justify-content-between fs-5"><b>應收</b><b class="text-danger">$'+amount+'</b></div><div class="mt-3"><label class="form-label fw-bold">園遊券張數</label><div class="input-group input-group-lg"><button type="button" class="btn btn-outline-secondary" onclick="changeVoucher(-1)" aria-label="減少園遊券">−</button><input id="event-voucher" type="number" class="form-control text-center fw-bold" min="0" max="'+Math.floor(amount/70)+'" value="0"><button type="button" class="btn btn-outline-secondary" onclick="changeVoucher(1)" aria-label="增加園遊券">＋</button></div><div class="form-text">每張折抵 $70，可使用多張。按 ＋／− 調整張數，也可直接輸入。</div></div><div class="mt-3"><label class="form-label fw-bold">現金</label><input id="event-cash" type="number" class="form-control form-control-lg text-center" min="0" value="'+amount+'"></div><div class="alert alert-light border mt-3"><div class="d-flex justify-content-between"><span class="fw-bold">園遊券折抵</span><b id="voucher-display">$0</b></div><div class="d-flex justify-content-between"><span class="fw-bold">現金應收</span><b id="cash-due-display"></div></div>',
+  showCancelButton:true,confirmButtonText:"確認收款",cancelButtonText:"返回",confirmButtonColor:"#8e254c",
+  didOpen:()=>{document.getElementById("event-voucher").addEventListener("input",()=>updatePaymentPreview(true));document.getElementById("event-cash").addEventListener("input",()=>updatePaymentPreview(false));updatePaymentPreview(true)},
+  preConfirm:()=>{
+   const vouchers=Number(document.getElementById("event-voucher").value)||0;
+   const cash=Number(document.getElementById("event-cash").value)||0;
+   const max=Math.floor(amount/70),voucherAmount=vouchers*70,cashDue=Math.max(0,amount-voucherAmount);
+   if(!Number.isInteger(vouchers)||vouchers<0||vouchers>max){Swal.showValidationMessage("園遊券張數不正確。");return false}
+   if(cash<cashDue){Swal.showValidationMessage("現金不足，還需要 $"+(cashDue-cash)+"。");return false}
+   return {vouchers,voucherAmount,cash,cashDue,change:cash-cashDue,totalPaid:voucherAmount+cash};
+  }
+ });
+ if(!r.isConfirmed)return;
+ const now=new Date();
+ const tx={tx_id:"EVT"+now.getTime(),date_time:now.toISOString(),items:cart.map(x=>({...x})),total:amount,payment_method:"園遊券＋現金",voucher_count:r.value.vouchers,voucher_amount:r.value.voucherAmount,cash_amount:r.value.cash,cash_due:r.value.cashDue,total_paid:r.value.totalPaid,change:r.value.change,status:"已結帳"};
+ saveTransaction(tx);
+ cart=[];renderCart();renderHistory();
+ flashNotice("結帳完成，交易已建立","success");
+ await Swal.fire({icon:"success",title:"結帳完成",html:'<div class="text-start"><div>應收：<b>$'+amount+'</b></div><div>園遊券：<b>'+r.value.vouchers+' 張（$'+r.value.voucherAmount+'）</b></div><div>現金：<b>$'+r.value.cash+'</b></div><div class="text-danger fs-4 mt-2">找零：<b>$'+r.value.change+'</b></div><hr><div class="small">交易編號：'+esc(tx.tx_id)+'</div></div>',confirmButtonColor:"#8e254c"});
+}
+function changeVoucher(delta){
+ const el=document.getElementById("event-voucher");
+ if(!el)return;
+ const max=Math.floor(cartTotal()/70);
+ const current=Number(el.value)||0;
+ const next=Math.max(0,Math.min(max,current+delta));
+ el.value=next;
+ updatePaymentPreview();
+ flashNotice(next>current?"已增加 1 張園遊券":"已減少 1 張園遊券",next>current?"success":"info");
+}
+function updatePaymentPreview(syncCash=true){
+ const v=document.getElementById("event-voucher"),c=document.getElementById("event-cash");
+ if(!v||!c)return;
+ const amount=cartTotal(),n=Math.max(0,Math.min(Math.floor(amount/70),Number(v.value)||0)),va=n*70,due=Math.max(0,amount-va);
+ v.value=n;
+ if(syncCash)c.value=due;
+ const cash=Math.max(0,Number(c.value)||0);
+ document.getElementById("voucher-display").textContent="$"+va;
+ document.getElementById("cash-due-display").textContent="$"+due;
+ document.getElementById("change-display").textContent="$"+Math.max(0,cash-due);
+}
+function saveTransaction(tx){
+ history.unshift(tx);
+ localStorage.setItem(EVENT_STORAGE_KEY,JSON.stringify(history));
+}
+function loadHistory(){
+ try{return JSON.parse(localStorage.getItem(EVENT_STORAGE_KEY)||"[]")}catch{return[]}
+}
+function toggleHistory(){
+ document.getElementById("history").classList.toggle("show");
+ renderHistory();
+}
+function renderHistory(){
+ const el=document.getElementById("history-list");
+ if(!history.length){el.innerHTML='<div class="cart-empty py-4"><div>尚無活動交易</div></div>';return}
+ el.innerHTML=history.map((x,i)=>'<div class="history-item" onclick="showTransaction('+i+')"><div class="d-flex justify-content-between gap-2"><b>'+esc(x.tx_id)+'</b><span class="amount">$'+Number(x.total||0).toLocaleString()+'</span></div><div class="small text-secondary mt-1">'+new Date(x.date_time).toLocaleString("zh-TW")+' ・ '+esc(x.status)+'</div><div class="small mt-1">'+(x.items||[]).map(y=>esc(y.name)+(y.option?'（'+esc(y.option)+'）':'')+' × '+y.qty).join("、")+'</div></div>').join("");
+}
+async function showTransaction(i){
+ const x=history[i];
+ if(!x)return;
+ const detail=(x.items||[]).map(y=>'<div class="d-flex justify-content-between gap-2"><span>'+esc(y.name)+(y.option?'（'+esc(y.option)+'）':'')+' × '+y.qty+'</span><b>$'+(y.price*y.qty)+'</b></div>').join("");
+ const result=await Swal.fire({
+  title:"交易明細",
+  html:'<div class="text-start">'+detail+'<hr><div class="d-flex justify-content-between"><span>應收</span><b>$'+x.total+'</b></div><div class="d-flex justify-content-between"><span>收款</span><b>$'+x.payment+'</b></div><div class="d-flex justify-content-between text-danger"><span>找零</span><b>$'+x.change+'</b></div><div class="mt-3 small text-secondary">交易編號：'+esc(x.tx_id)+'<br>狀態：'+esc(x.status)+'</div></div>',
+  showCancelButton:x.status==="已結帳",confirmButtonText:"關閉",cancelButtonText:"退款／作廢",confirmButtonColor:"#8e254c"
+ });
+ if(result.dismiss!=="cancel")return;
+ const action=await Swal.fire({
+  title:"處理交易",
+  input:"radio",inputOptions:{refund:"退款並標記為已退款",void:"不退款，僅標記為已作廢"},
+  inputValidator:v=>!v?"請選擇處理方式。":undefined,
+  showCancelButton:true,confirmButtonText:"確認處理",cancelButtonText:"返回",confirmButtonColor:"#dc3545"
+ });
+ if(!action.isConfirmed)return;
+ x.status=action.value==="refund"?"已退款":"已作廢";
+ x.updated_at=new Date().toISOString();
+ localStorage.setItem(EVENT_STORAGE_KEY,JSON.stringify(history));
+ renderHistory();
+ await Swal.fire({icon:"success",title:"處理完成",text:"交易狀態已更新。",confirmButtonColor:"#8e254c"});
+}
+renderCart();
+renderHistory();
+</script>
+</body>
+</html>+amount+'</b></div><div class="d-flex justify-content-between text-danger"><span class="fw-bold">找零</span><b id="change-display">$0</b></div></div></div>',
   showCancelButton:true,confirmButtonText:"確認收款",cancelButtonText:"返回",confirmButtonColor:"#8e254c",
   didOpen:()=>{document.getElementById("event-voucher").addEventListener("input",()=>updatePaymentPreview(true));document.getElementById("event-cash").addEventListener("input",()=>updatePaymentPreview(false));updatePaymentPreview(true)},
   preConfirm:()=>{
