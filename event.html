@@ -138,25 +138,27 @@ function renderCart(){
 }
 async function startCheckout(){
  if(!cart.length){await Swal.fire({icon:"info",title:"購物車是空的",text:"請先加入商品。",confirmButtonColor:"#8e254c"});return}
- const items=cart.map(x=>({...x}));
- const amount=cartTotal();
+ const items=cart.map(x=>({...x})),amount=cartTotal(),maxVouchers=Math.floor(amount/70);
  const r=await Swal.fire({
-  title:"確認結帳",
-  html:'<div class="text-start mb-3">'+items.map(x=>'<div class="d-flex justify-content-between gap-2"><span>'+esc(x.name)+(x.option?'（'+esc(x.option)+'）':'')+' × '+x.qty+'</span><b>$'+(x.price*x.qty)+'</b></div>').join("")+'</div><hr><div class="d-flex justify-content-between fs-5"><span>應收</span><b class="text-danger">$'+amount+'</b></div><label class="form-label fw-bold mt-3">顧客支付金額</label><input id="event-payment" type="number" min="'+amount+'" step="1" value="'+amount+'" class="form-control form-control-lg text-center fw-bold">',
+  title:"園遊會結帳",
+  html:'<div class="text-start mb-3">'+items.map(x=>'<div class="d-flex justify-content-between gap-2"><span>'+esc(x.name)+(x.option?"（"+esc(x.option)+"）":"")+" × "+x.qty+'</span><b>$'+(x.price*x.qty)+'</b></div>').join("")+'</div><hr><div class="d-flex justify-content-between fs-5"><span>應收</span><b class="text-danger">$'+amount+'</b></div><div class="mt-3"><label class="form-label fw-bold">園遊券</label><div class="input-group input-group-lg"><button type="button" class="btn btn-outline-secondary" onclick="adjustVoucher(-1)">−</button><input id="event-voucher" type="number" min="0" max="'+maxVouchers+'" step="1" value="0" class="form-control text-center fw-bold"><span class="input-group-text">張 × $70</span><button type="button" class="btn btn-outline-secondary" onclick="adjustVoucher(1)">＋</button></div><div class="form-text">最多可使用 '+maxVouchers+' 張園遊券。</div></div><div class="mt-3"><label class="form-label fw-bold">現金</label><div class="input-group input-group-lg"><span class="input-group-text">$</span><input id="event-cash" type="number" min="0" step="1" value="'+amount+'" class="form-control text-center fw-bold"></div></div><div class="alert alert-light border mt-3 mb-0"><div class="d-flex justify-content-between"><span>園遊券折抵</span><b id="voucher-display">$0</b></div><div class="d-flex justify-content-between"><span>現金應收</span><b id="cash-due-display">$'+amount+'</b></div><div class="d-flex justify-content-between text-danger fs-5 mt-1"><span>找零</span><b id="change-display">$0</b></div></div>',
   showCancelButton:true,confirmButtonText:"確認收款",cancelButtonText:"返回購物車",confirmButtonColor:"#8e254c",
-  preConfirm:()=>{const v=Number(document.getElementById("event-payment").value);if(!Number.isInteger(v)||v<amount){Swal.showValidationMessage("付款金額不可低於應收金額。");return false}return v}
+  didOpen:()=>{document.getElementById("event-voucher").addEventListener("input",updatePaymentPreview);document.getElementById("event-cash").addEventListener("input",updatePaymentPreview);updatePaymentPreview()},
+  preConfirm:()=>{const vouchers=Number(document.getElementById("event-voucher").value)||0,cash=Number(document.getElementById("event-cash").value)||0;if(!Number.isInteger(vouchers)||vouchers<0||vouchers>maxVouchers){Swal.showValidationMessage("園遊券張數不正確。");return false}const voucherAmount=vouchers*70,cashDue=Math.max(0,amount-voucherAmount);if(cash<cashDue){Swal.showValidationMessage("現金不足，還需要 $"+(cashDue-cash)+"。");return false}return{vouchers,cash,voucherAmount,cashDue,change:cash-cashDue,totalPaid:voucherAmount+cash}},
  });
  if(!r.isConfirmed)return;
- const now=new Date();
- const tx={tx_id:"EVT"+now.getFullYear()+String(now.getMonth()+1).padStart(2,"0")+String(now.getDate()).padStart(2,"0")+"-"+String(now.getTime()).slice(-6),date_time:now.toISOString(),items,total:amount,payment:r.value,change:r.value-amount,status:"已結帳"};
- saveTransaction(tx);
- cart=[];
- renderCart();
- renderHistory();
- await Swal.fire({
-  icon:"success",title:"結帳完成",confirmButtonText:"完成",confirmButtonColor:"#8e254c",
-  html:'<div class="text-start"><div class="d-flex justify-content-between"><span>應收</span><b>$'+amount+'</b></div><div class="d-flex justify-content-between"><span>收款</span><b>$'+r.value+'</b></div><div class="d-flex justify-content-between text-danger fs-4 mt-2"><span>找零</span><b>$'+(r.value-amount)+'</b></div><hr><div class="small text-secondary">交易編號：'+esc(tx.tx_id)+'</div></div>'
- });
+ const now=new Date(),tx={tx_id:"EVT"+now.getTime(),date_time:now.toISOString(),items,total:amount,payment_method:"園遊券＋現金",voucher_count:r.value.vouchers,voucher_amount:r.value.voucherAmount,cash_amount:r.value.cash,cash_due:r.value.cashDue,total_paid:r.value.totalPaid,change:r.value.change,status:"已結帳"};
+ saveTransaction(tx);cart=[];renderCart();renderHistory();
+ await Swal.fire({icon:"success",title:"結帳完成",confirmButtonText:"完成",confirmButtonColor:"#8e254c",html:'<div class="text-start"><div class="d-flex justify-content-between"><span>應收</span><b>$'+amount+'</b></div><div class="d-flex justify-content-between"><span>園遊券</span><b>'+r.value.vouchers+' 張（$'+r.value.voucherAmount+'）</b></div><div class="d-flex justify-content-between"><span>現金收款</span><b>$'+r.value.cash+'</b></div><div class="d-flex justify-content-between text-danger fs-4 mt-2"><span>找零</span><b>$'+r.value.change+'</b></div><hr><div class="small text-secondary">交易編號：'+esc(tx.tx_id)+'</div></div>'});
+}
+function adjustVoucher(delta){
+ const el=document.getElementById("event-voucher");if(!el)return;
+ const max=Math.floor(cartTotal()/70);el.value=Math.max(0,Math.min(max,(Number(el.value)||0)+delta));updatePaymentPreview();
+}
+function updatePaymentPreview(){
+ const vEl=document.getElementById("event-voucher"),cEl=document.getElementById("event-cash");if(!vEl||!cEl)return;
+ const amount=cartTotal(),v=Math.max(0,Math.min(Math.floor(amount/70),Number(vEl.value)||0)),voucherAmount=v*70,cashDue=Math.max(0,amount-voucherAmount),cash=Math.max(0,Number(cEl.value)||0),change=Math.max(0,cash-cashDue);
+ vEl.value=v;document.getElementById("voucher-display").textContent="$"+voucherAmount;document.getElementById("cash-due-display").textContent="$"+cashDue;document.getElementById("change-display").textContent="$"+change;
 }
 function saveTransaction(tx){
  history.unshift(tx);
