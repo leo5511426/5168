@@ -111,12 +111,29 @@ function cartCount(){return cart.reduce((s,x)=>s+x.qty,0)}
 function flashNotice(message,type="info"){const el=document.getElementById("notice-strip");el.textContent=message;el.className="notice-strip show";if(type==="success")el.style.background="#198754";else if(type==="warning")el.style.background="#b26a00";else if(type==="error")el.style.background="#dc3545";else el.style.background="#8e254c";clearTimeout(window.noticeTimer);window.noticeTimer=setTimeout(()=>el.classList.remove("show"),2200)}
 function openFeature(name){if(name==="cart"){new bootstrap.Modal(document.getElementById("cartModal")).show();flashNotice("已開啟購物車","info")}if(name==="history"){renderHistory();new bootstrap.Modal(document.getElementById("historyModal")).show();flashNotice("已開啟交易紀錄","info")}if(name==="help"){new bootstrap.Modal(document.getElementById("helpModal")).show();flashNotice("已開啟使用說明","info")}}
 function chooseProduct(key){
- flashNotice("正在開啟"+PRODUCTS[key].name+"規格選擇","info");
  const p=PRODUCTS[key];
+ if(!p)return;
+ flashNotice("正在開啟"+p.name+"規格選擇","info");
+
  let html="";
- if(key==="fruit"){html='<div class="option-box text-start"><div class="fw-bold mb-2">水果撈規格（可複選）</div><label><input type="checkbox" name="fruitOpt" value="橘子"> 橘子</label><label><input type="checkbox" name="fruitOpt" value="葡萄"> 葡萄</label><label><input type="checkbox" name="fruitOpt" value="藍莓"> 藍莓</label><label><input type="checkbox" name="fruitOpt" value="芭樂"> 芭樂</label><label><input type="checkbox" name="fruitOpt" value="水梨"> 水梨</label><label><input type="checkbox" name="fruitOpt" value="果凍條"> 果凍條</label><label><input type="checkbox" name="fruitOpt" value="小熊軟糖"> 小熊軟糖</label></div>'}
- if(key==="pancake"){html='<div class="option-box text-start"><div class="fw-bold mb-2">鬆餅規格（單選）</div><label><input type="radio" name="pancakeOpt" value="蜂蜜"> 蜂蜜</label><label><input type="radio" name="pancakeOpt" value="巧克力"> 巧克力</label><label><input type="radio" name="pancakeOpt" value="綜合"> 綜合</label></div>'}
- if(key==="set"){html='<div class="option-box text-start"><div class="fw-bold mb-2">套餐規格</div><label><input type="radio" name="setOpt" value="水果撈＋鬆餅"> 水果撈＋鬆餅</label></div>'}
+ if(key==="fruit"){
+  html='<div class="option-box text-start"><div class="fw-bold mb-2">水果撈規格（可複選）</div>'+
+   '<label><input type="checkbox" class="product-option" value="橘子"> 橘子</label>'+
+   '<label><input type="checkbox" class="product-option" value="葡萄"> 葡萄</label>'+
+   '<label><input type="checkbox" class="product-option" value="藍莓"> 藍莓</label>'+
+   '<label><input type="checkbox" class="product-option" value="芭樂"> 芭樂</label>'+
+   '<label><input type="checkbox" class="product-option" value="水梨"> 水梨</label>'+
+   '<label><input type="checkbox" class="product-option" value="果凍條"> 果凍條</label>'+
+   '<label><input type="checkbox" class="product-option" value="小熊軟糖"> 小熊軟糖</label></div>';
+ }else if(key==="pancake"){
+  html='<div class="option-box text-start"><div class="fw-bold mb-2">鬆餅規格（單選）</div>'+
+   '<label><input type="radio" class="product-option" name="pancakeOpt" value="蜂蜜"> 蜂蜜</label>'+
+   '<label><input type="radio" class="product-option" name="pancakeOpt" value="巧克力"> 巧克力</label>'+
+   '<label><input type="radio" class="product-option" name="pancakeOpt" value="綜合"> 綜合</label></div>';
+ }else if(key==="set"){
+  html='<div class="option-box text-start"><div class="fw-bold mb-2">套餐規格</div>'+
+   '<label><input type="radio" class="product-option" name="setOpt" value="水果撈＋鬆餅"> 水果撈＋鬆餅</label></div>';
+ }
 
  Swal.fire({
   title:"選擇"+p.name+"規格",
@@ -125,11 +142,15 @@ function chooseProduct(key){
   confirmButtonText:"加入購物車",
   cancelButtonText:"取消",
   confirmButtonColor:"#8e254c",
+  allowOutsideClick:false,
   preConfirm:()=>{
    const popup=Swal.getPopup();
-   const optionName=key==="fruit"?"fruitOpt":key==="pancake"?"pancakeOpt":"setOpt";
-   const sel=[...popup.querySelectorAll('input[name="'+optionName+'"]:checked')].map(x=>x.value);
-   if(!sel.length){
+   if(!popup){
+    Swal.showValidationMessage("規格視窗載入失敗，請重新操作。");
+    return false;
+   }
+   const sel=Array.from(popup.querySelectorAll(".product-option:checked")).map(x=>x.value);
+   if(sel.length===0){
     Swal.showValidationMessage("請至少選擇一項規格。");
     return false;
    }
