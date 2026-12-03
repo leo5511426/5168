@@ -111,6 +111,7 @@ function cartCount(){return cart.reduce((s,x)=>s+x.qty,0)}
 function flashNotice(message,type="info"){const el=document.getElementById("notice-strip");el.textContent=message;el.className="notice-strip show";if(type==="success")el.style.background="#198754";else if(type==="warning")el.style.background="#b26a00";else if(type==="error")el.style.background="#dc3545";else el.style.background="#8e254c";clearTimeout(window.noticeTimer);window.noticeTimer=setTimeout(()=>el.classList.remove("show"),2200)}
 function openFeature(name){if(name==="cart"){new bootstrap.Modal(document.getElementById("cartModal")).show();flashNotice("已開啟購物車","info")}if(name==="history"){renderHistory();new bootstrap.Modal(document.getElementById("historyModal")).show();flashNotice("已開啟交易紀錄","info")}if(name==="help"){new bootstrap.Modal(document.getElementById("helpModal")).show();flashNotice("已開啟使用說明","info")}}
 function chooseProduct(key){
+ flashNotice("正在開啟"+PRODUCTS[key].name+"規格選擇","info");
  const p=PRODUCTS[key];
  let html="";
  if(key==="fruit"){html='<div class="option-box text-start"><div class="fw-bold mb-2">水果撈規格（可複選）</div><label><input type="checkbox" name="fruitOpt" value="橘子"> 橘子</label><label><input type="checkbox" name="fruitOpt" value="葡萄"> 葡萄</label><label><input type="checkbox" name="fruitOpt" value="藍莓"> 藍莓</label><label><input type="checkbox" name="fruitOpt" value="芭樂"> 芭樂</label><label><input type="checkbox" name="fruitOpt" value="水梨"> 水梨</label><label><input type="checkbox" name="fruitOpt" value="果凍條"> 果凍條</label><label><input type="checkbox" name="fruitOpt" value="小熊軟糖"> 小熊軟糖</label></div>'}
@@ -119,6 +120,13 @@ function chooseProduct(key){
  Swal.fire({title:"選擇"+p.name+"規格",html:html,showCancelButton:true,confirmButtonText:"加入購物車",cancelButtonText:"取消",confirmButtonColor:"#8e254c",preConfirm:()=>{const sel=[...document.querySelectorAll('input[name="'+(key==="fruit"?"fruitOpt":key==="pancake"?"pancakeOpt":"setOpt")+'"]:checked')].map(x=>x.value);if(!sel.length){Swal.showValidationMessage("請至少選擇一項規格。");return false}return sel}}).then(r=>{if(!r.isConfirmed)return;const option=r.value.join("、");cart.push({code:p.code,name:p.name,option,price:p.price,qty:1});renderCart();flashNotice(p.name+"已加入購物車","success")})
 }
 function addProduct(key){chooseProduct(key)}
+window.chooseProduct=chooseProduct;
+window.addProduct=addProduct;
+window.addPancake=addPancake;
+window.changeQty=changeQty;
+window.clearCart=clearCart;
+window.startCheckout=startCheckout;
+window.openFeature=openFeature;
 async function addPancake(){chooseProduct("pancake")}
 function changeQty(i,d){cart[i].qty+=d;if(cart[i].qty<=0){flashNotice("商品已從購物車移除","warning");cart.splice(i,1)}renderCart()}
 function clearCart(){if(!cart.length){flashNotice("購物車目前沒有商品","warning");return}Swal.fire({title:"清空購物車？",text:"目前選取的商品會全部移除。",icon:"warning",showCancelButton:true,confirmButtonText:"清空",cancelButtonText:"保留",confirmButtonColor:"#dc3545"}).then(r=>{if(r.isConfirmed){cart=[];renderCart();flashNotice("購物車已清空","success")}})}
