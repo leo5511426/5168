@@ -203,7 +203,7 @@ async function showTransaction(i){
  const detail=(x.items||[]).map(y=>'<div class="d-flex justify-content-between gap-2"><span>'+esc(y.name)+(y.option?'（'+esc(y.option)+'）':'')+' × '+y.qty+'</span><b>$'+(y.price*y.qty)+'</b></div>').join("");
  const result=await Swal.fire({
   title:"交易明細",
-  html:'<div class="text-start">'+detail+'<hr><div class="d-flex justify-content-between"><span>應收</span><b>$'+x.total+'</b></div><div class="d-flex justify-content-between"><span>園遊券折抵</span><b><div class="mt-3 small text-secondary">交易編號：'+esc(x.tx_id)+'<br>狀態：'+esc(x.status)+'</div></div>',
+  html:'<div class="text-start">'+detail+'<hr><div class="d-flex justify-content-between"><span>應收</span><b>$'+Number(x.total||0)+'</b></div><div class="d-flex justify-content-between"><span>園遊券折抵</span><b>$'+Number(x.voucher_amount||0)+'</b></div><div class="d-flex justify-content-between"><span>現金收款</span><b>$'+Number(x.cash_amount||0)+'</b></div><div class="d-flex justify-content-between"><span>現金應收</span><b>$'+Number(x.cash_due||0)+'</b></div><div class="d-flex justify-content-between text-danger"><span>找零</span><b>$'+Number(x.change||0)+'</b></div><div class="mt-3 small text-secondary">交易編號：'+esc(x.tx_id)+'<br>狀態：'+esc(x.status)+'</div></div>',
   showCancelButton:x.status==="已結帳",confirmButtonText:"關閉",cancelButtonText:"退款／作廢",confirmButtonColor:"#8e254c"
  });
  if(result.dismiss!=="cancel")return;
