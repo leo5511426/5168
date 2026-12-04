@@ -93,18 +93,14 @@
 </main>
 
 <script>
-/*
- * 前端階段先使用瀏覽器本機儲存，讓頁面在 GAS 尚未接上前即可完整操作。
- * 後續只需替換 saveTransaction / loadHistory / updateTransactionStatus，
- * 不需要重做商品、購物車與結帳介面。
- */
+/* 園遊會交易紀錄透過專用 GAS API 儲存，與影印收銀交易分開。 */
 const GAS_URL="https://script.google.com/macros/s/AKfycbwhWhHlwYYqdHV2AzQcvPpJoK7KoRfne4raHu-FA-FWCoc6Npawwb24DAvEfkfhEI1yrw/exec";
 const PRODUCTS={
  fruit:{code:"FRUIT",name:"水果撈",price:70},
  pancake:{code:"PANCAKE",name:"鬆餅",price:70},
  set:{code:"SET",name:"套餐",price:120}
 };
-let cart=[],history=loadHistory();
+let cart=[],history=[];
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[c]))}
 function cartTotal(){return cart.reduce((s,x)=>s+x.price*x.qty,0)}
