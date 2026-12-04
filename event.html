@@ -21,6 +21,7 @@
 .panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 7px 22px #8e254c0d}.cart-empty{padding:28px 10px;text-align:center;color:#a28c93}.cart-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px dashed #ead7dc}.cart-row:last-child{border-bottom:0}.item-name{font-weight:800}.item-note{font-size:.78rem;color:#967e85;margin-top:2px}.qty{display:flex;align-items:center;gap:8px}.qty button{width:31px;height:31px;border-radius:9px;border:1px solid #e6b7c5;background:#fff;color:var(--wine);font-weight:900}.line-total{font-weight:900;min-width:68px;text-align:right}.total-box{margin-top:15px;padding-top:15px;border-top:2px solid #f2dce2}.grand{font-size:2.25rem;color:var(--wine);font-weight:900}.checkout{width:100%;border:0;border-radius:14px;background:var(--wine);color:#fff;padding:14px;font-size:1.05rem;font-weight:900}.checkout:hover{background:#711e3e}
 .side-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.outline{border:1px solid #d9a8b7;background:#fff;color:var(--wine);border-radius:10px;padding:7px 11px;font-weight:800}.history{display:none;margin-top:15px}.history.show{display:block}.history-item{border:1px solid #f0d9df;border-radius:14px;padding:12px;margin-bottom:8px;background:#fff;cursor:pointer}.history-item:hover{background:#fff8fa}.history-item .amount{font-weight:900;color:var(--wine)}
 .footer-note{text-align:center;color:#9c858d;font-size:.78rem;margin-top:24px}
+.sync-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-3px 0 16px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:.88rem}.sync-dot{width:9px;height:9px;border-radius:50%;background:#8b9aa5;flex:0 0 auto}.sync-status.success .sync-dot{background:#198754}.sync-status.warning .sync-dot{background:#d08a00}.sync-status.error .sync-dot{background:#dc3545}.sync-status.loading .sync-dot{background:#d08a00;animation:syncPulse 1s infinite}.sync-message{font-weight:800}.sync-time{color:#967e85;font-size:.78rem;margin-left:auto}@keyframes syncPulse{50%{opacity:.3}}
 .cash-due-highlight{margin:10px 0;padding:14px 16px;border:2px solid #d64e78;border-radius:14px;background:#fff0f5;color:#8e254c}.cash-due-highlight span{font-size:1rem;font-weight:900}.cash-due-highlight b{font-size:1.9rem;font-weight:900}
 @media(max-width:767px){.shell{padding:14px 10px 40px}.hero{padding:19px}.cart-row{grid-template-columns:1fr auto}.line-total{grid-column:2}.product .desc{min-height:0;margin-bottom:15px}}
 
@@ -62,7 +63,7 @@
 <button class="action-btn" onclick="openFeature('cart')"><i class="fa-solid fa-basket-shopping me-1"></i>購物車</button>
 <button class="action-btn" onclick="openFeature('history')"><i class="fa-solid fa-clock-rotate-left me-1"></i>交易紀錄</button>
 <button class="action-btn" onclick="openFeature('help')"><i class="fa-solid fa-circle-info me-1"></i>使用說明</button>
-</div><div class="row g-3">
+</div><div id="sync-status" class="sync-status loading" role="status" aria-live="polite"><span class="sync-dot"></span><span class="sync-message">正在連線並載入雲端交易紀錄…</span><span class="sync-time" id="sync-time"></span></div><div class="row g-3">
 <div class="col-xl-12">
 <div class="d-flex align-items-end justify-content-between mb-3 px-1">
 <div><h2 class="section-title h4">商品選擇</h2><div class="subtle">點選商品加入購物車</div></div>
@@ -87,7 +88,7 @@
 </div>
 
 </div>
-<div class="modal fade feature-modal" id="historyModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-clock-rotate-left me-2"></i>活動交易紀錄</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div id="history-list"></div></div></div></div></div>
+<div class="modal fade feature-modal" id="historyModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-clock-rotate-left me-2"></i>活動交易紀錄</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="d-flex justify-content-end mb-3"><button class="outline" type="button" onclick="refreshEventHistory(true)"><i class="fa-solid fa-rotate me-1"></i>重新同步</button></div><div id="history-list"></div></div></div></div></div>
 <div class="modal fade feature-modal" id="helpModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa-solid fa-circle-info me-2"></i>使用說明</h5><button class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="option-box"><b>商品</b><ul class="mb-0 mt-2"><li>所有商品都必須選擇規格。</li><li>水果撈規格可複選。</li><li>選好規格後才會加入購物車。</li></ul></div><div class="option-box mt-3"><b>園遊券</b><ul class="mb-0 mt-2"><li>每張折抵 $70。</li><li>可使用多張。</li><li>可搭配現金支付。</li></ul></div><div class="option-box mt-3"><b>操作提示</b><div class="small text-secondary mt-2">每個重要動作都會在畫面上方或中央顯示醒目提示。</div></div></div></div></div></div>
 <div id="notice-strip" class="notice-strip"></div><div class="footer-note">米奇妙妙 5｜攤位 14 ・ 活動商品結帳系統</div>
 </main>
@@ -199,13 +200,23 @@ async function startCheckout(){
  if(!r.isConfirmed)return;
  const now=new Date();
  const tx={tx_id:"EVT"+now.getTime(),date_time:now.toISOString(),items:cart.map(x=>({...x})),total:amount,payment_method:"園遊券＋現金",voucher_count:r.value.vouchers,voucher_amount:r.value.voucherAmount,cash_amount:r.value.cash,cash_due:r.value.cashDue,total_paid:r.value.totalPaid,change:r.value.change,status:"已結帳"};
+ setSyncStatus("正在送出交易，請勿重複結帳…","loading");
  try{
   await saveTransaction(tx);
  }catch(err){
-  await Swal.fire({icon:"error",title:"雲端儲存失敗",text:err.message||"交易尚未確認寫入，請先重新整理交易紀錄確認，避免重複結帳。",confirmButtonColor:"#8e254c"});
+  setSyncStatus("交易尚未取得雲端確認，請先同步紀錄再決定是否重試。","error");
+  await Swal.fire({icon:"error",title:"尚未取得儲存確認",text:err.message||"目前無法確認交易是否寫入。請先重新同步交易紀錄，避免重複結帳。",confirmButtonColor:"#8e254c"});
   return;
  }
- cart=[];renderCart();await syncEventHistory();
+ cart=[];renderCart();
+ setSyncStatus("雲端已確認交易儲存，正在更新交易紀錄…","loading");
+ try{
+  await syncEventHistory();
+  setSyncStatus("交易已儲存・交易紀錄已同步","success",true);
+ }catch(syncErr){
+  console.error("交易已儲存，但交易紀錄清單同步失敗",syncErr);
+  setSyncStatus("交易已儲存，但紀錄清單尚未更新；可按「重新同步」。","warning");
+ }
  flashNotice("結帳完成，交易已建立","success");
  await Swal.fire({icon:"success",title:"結帳完成",html:'<div class="text-start"><div>應收：<b>$'+amount+'</b></div><div>園遊券：<b>'+r.value.vouchers+' 張（$'+r.value.voucherAmount+'）</b></div><div>現金：<b>$'+r.value.cash+'</b></div><div class="text-danger fs-4 mt-2">找零：<b>$'+r.value.change+'</b></div><hr><div class="small">交易編號：'+esc(tx.tx_id)+'</div></div>',confirmButtonColor:"#8e254c"});
 }
@@ -232,18 +243,45 @@ function updatePaymentPreview(syncCash=true){
 }
 async function saveTransaction(tx){
  const response=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({action:"save_event_transaction",transaction_data:tx})});
- const result=await response.json();
+ const raw=await response.text();
+ let result;
+ try{result=JSON.parse(raw)}catch(e){throw new Error("GAS 回應不是有效 JSON（HTTP "+response.status+"），請檢查部署與執行紀錄。")}
+ if(!response.ok)throw new Error("GAS HTTP "+response.status+"："+(result&&result.message?result.message:"儲存請求失敗"));
  if(!result||result.status!=="success")throw new Error(result&&result.message?result.message:"GAS 未確認交易儲存成功");
  return result;
 }
 async function syncEventHistory(){
  const response=await fetch(GAS_URL+"?action=get_event_transactions",{cache:"no-store"});
- if(!response.ok)throw new Error("無法讀取雲端交易紀錄");
- const data=await response.json();
+ if(!response.ok)throw new Error("讀取雲端交易紀錄失敗（HTTP "+response.status+"）");
+ const raw=await response.text();
+ let data;
+ try{data=JSON.parse(raw)}catch(e){throw new Error("雲端交易紀錄回傳格式不是有效 JSON")}
  if(!Array.isArray(data))throw new Error("雲端回傳格式不正確");
  history=data;
  renderHistory();
  return history;
+}
+function setSyncStatus(message,type="info",withTime=false){
+ const el=document.getElementById("sync-status");
+ const msg=el&&el.querySelector(".sync-message");
+ const time=document.getElementById("sync-time");
+ if(!el||!msg)return;
+ el.className="sync-status "+type;
+ msg.textContent=message;
+ if(time&&withTime)time.textContent="更新："+new Date().toLocaleTimeString("zh-TW");
+}
+async function refreshEventHistory(showNotice=false){
+ setSyncStatus("正在同步雲端交易紀錄…","loading");
+ try{
+  await syncEventHistory();
+  setSyncStatus("雲端交易紀錄已同步，共 "+history.length+" 筆","success",true);
+  if(showNotice)flashNotice("交易紀錄同步完成","success");
+  return history;
+ }catch(err){
+  setSyncStatus("雲端交易紀錄同步失敗："+(err.message||"未知錯誤"),"error");
+  if(showNotice)flashNotice("交易紀錄同步失敗","error");
+  throw err;
+ }
 }
 function toggleHistory(){
  document.getElementById("history").classList.toggle("show");
@@ -283,7 +321,7 @@ async function showTransaction(i){
  await Swal.fire({icon:"success",title:"處理完成",text:"交易狀態已更新。",confirmButtonColor:"#8e254c"});
 }
 renderCart();
-syncEventHistory().catch(err=>{console.error("活動交易紀錄同步失敗",err);flashNotice("雲端交易紀錄載入失敗","error")});
+refreshEventHistory().catch(err=>console.error("活動交易紀錄同步失敗",err));
 </script>
 </body>
 </html>
