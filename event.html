@@ -200,6 +200,15 @@ async function startCheckout(){
  if(!r.isConfirmed)return;
  const now=new Date();
  const tx={tx_id:"EVT"+now.getTime(),date_time:now.toISOString(),items:cart.map(x=>({...x})),total:amount,payment_method:"園遊券＋現金",voucher_count:r.value.vouchers,voucher_amount:r.value.voucherAmount,cash_amount:r.value.cash,cash_due:r.value.cashDue,total_paid:r.value.totalPaid,change:r.value.change,status:"已結帳"};
+ // 收款確認後立即顯示不可關閉的處理視窗，避免使用者誤以為系統沒有反應。
+ Swal.fire({
+  title:"交易處理中，請稍候…",
+  html:"正在確認收款並寫入雲端交易紀錄。<br><b>請勿重複按下結帳或重新整理頁面。</b>",
+  allowOutsideClick:false,
+  allowEscapeKey:false,
+  showConfirmButton:false,
+  didOpen:()=>Swal.showLoading()
+ });
  setSyncStatus("正在送出交易，請勿重複結帳…","loading");
  try{
   await saveTransaction(tx);
@@ -217,6 +226,7 @@ async function startCheckout(){
   console.error("交易已儲存，但交易紀錄清單同步失敗",syncErr);
   setSyncStatus("交易已儲存，但紀錄清單尚未更新；可按「重新同步」。","warning");
  }
+ Swal.close();
  flashNotice("結帳完成，交易已建立","success");
  await Swal.fire({icon:"success",title:"結帳完成",html:'<div class="text-start"><div>應收：<b>$'+amount+'</b></div><div>園遊券：<b>'+r.value.vouchers+' 張（$'+r.value.voucherAmount+'）</b></div><div>現金：<b>$'+r.value.cash+'</b></div><div class="text-danger fs-4 mt-2">找零：<b>$'+r.value.change+'</b></div><hr><div class="small">交易編號：'+esc(tx.tx_id)+'</div></div>',confirmButtonColor:"#8e254c"});
 }
