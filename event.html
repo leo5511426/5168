@@ -184,6 +184,15 @@ function renderCart(){
 async function startCheckout(){
  if(!cart.length){flashNotice("購物車目前沒有商品，請先加入商品","warning");return}
  const amount=cartTotal();
+ // 先關閉 Bootstrap 購物車彈窗，解除其 FocusTrap，避免阻擋 SweetAlert2 輸入欄位取得焦點。
+ const cartModalEl=document.getElementById("cartModal");
+ const cartModalInstance=bootstrap.Modal.getInstance(cartModalEl);
+ if(cartModalInstance && cartModalEl.classList.contains("show")){
+  await new Promise(resolve=>{
+   cartModalEl.addEventListener("hidden.bs.modal",resolve,{once:true});
+   cartModalInstance.hide();
+  });
+ }
  const r=await Swal.fire({
   title:"園遊會結帳",
   html:'<div class="text-start"><div class="mb-3">'+cart.map(x=>'<div class="d-flex justify-content-between"><span>'+esc(x.name)+'（'+esc(x.option)+'） × '+x.qty+'</span><b>$'+(x.price*x.qty)+'</b></div>').join("")+'</div><hr><div class="d-flex justify-content-between fs-5"><b>應收</b><b class="text-danger">$'+amount+'</b></div><div class="mt-3"><label class="form-label fw-bold">園遊券張數</label><div class="input-group input-group-lg"><button type="button" class="btn btn-outline-secondary" onclick="changeVoucher(-1)" aria-label="減少園遊券">−</button><input id="event-voucher" type="number" class="form-control text-center fw-bold" min="0" max="'+Math.floor(amount/70)+'" value="0"><button type="button" class="btn btn-outline-secondary" onclick="changeVoucher(1)" aria-label="增加園遊券">＋</button></div><div class="form-text">每張折抵 $70，可使用多張。按 ＋／− 調整張數，也可直接輸入。</div></div><div class="mt-3"><label class="form-label fw-bold">實收現金（顧客交付金額）</label><input id="event-cash" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" spellcheck="false" class="form-control form-control-lg text-center" aria-label="顧客交付現金金額" value="'+amount+'"></div><div class="alert alert-light border mt-3"><div class="d-flex justify-content-between"><span>園遊券折抵</span><b id="voucher-display">$0</b></div><div class="cash-due-highlight d-flex align-items-center justify-content-between gap-3"><span><i class="fa-solid fa-money-bill-wave me-2"></i>現金應收</span><b id="cash-due-display">$'+amount+'</b></div><div class="d-flex justify-content-between text-danger"><span>找零</span><b id="change-display">$0</b></div></div></div>',
@@ -198,7 +207,11 @@ async function startCheckout(){
    return {vouchers,voucherAmount,cash,cashDue,change:cash-cashDue,totalPaid:voucherAmount+cash};
   }
  });
- if(!r.isConfirmed)return;
+ if(!r.isConfirmed){
+  // 使用者返回時重新開啟購物車，保留原本商品與數量。
+  new bootstrap.Modal(cartModalEl).show();
+  return;
+ }
  const now=new Date();
  const tx={tx_id:"EVT"+now.getTime(),date_time:now.toISOString(),items:cart.map(x=>({...x})),total:amount,payment_method:"園遊券＋現金",voucher_count:r.value.vouchers,voucher_amount:r.value.voucherAmount,cash_amount:r.value.cash,cash_due:r.value.cashDue,total_paid:r.value.totalPaid,change:r.value.change,status:"已結帳"};
  // 收款確認後立即顯示不可關閉的處理視窗，避免使用者誤以為系統沒有反應。
