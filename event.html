@@ -295,55 +295,40 @@ async function refreshEventHistory(showNotice=false){
  }
 }
 
-async function loadEventProducts(){
- const response=await fetch(GAS_URL+"?action=get_event_products",{cache:"no-store"});
- if(!response.ok)throw new Error("讀取商品定價失敗（HTTP "+response.status+"）");
- const raw=await response.text();let rows;
- try{rows=JSON.parse(raw)}catch(e){throw new Error("商品定價回傳格式不正確")}
- if(!Array.isArray(rows))throw new Error("商品定價資料格式不正確");
- const byCode={};rows.forEach(x=>byCode[String(x.code||"")]=x);
+const EVENT_PRICE_STORAGE_KEY="event_product_prices_v1";
+function loadEventProducts(){
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(EVENT_PRICE_STORAGE_KEY)||"{}")||{}}catch(e){saved={}}
  Object.keys(PRODUCTS).forEach(key=>{
-  const row=byCode[PRODUCTS[key].code];
-  if(row){PRODUCTS[key].name=row.name||PRODUCTS[key].name;PRODUCTS[key].price=Number(row.price)||0;PRODUCTS[key].enabled=row.enabled!==false}
- });
- Object.keys(PRODUCTS).forEach(key=>{
-  const p=PRODUCTS[key],priceEl=document.getElementById("product-price-"+p.code);
+  const p=PRODUCTS[key],value=saved[p.code];
+  if(Number.isInteger(value)&&value>=0&&value<=100000)p.price=value;
+  const priceEl=document.getElementById("product-price-"+p.code);
   if(priceEl)priceEl.textContent="$"+p.price.toLocaleString();
-  const card=priceEl&&priceEl.closest(".product");
-  if(card){const buy=card.querySelector(".buy");if(buy){buy.disabled=p.enabled===false;buy.textContent=p.enabled===false?"暫停供應":"選擇規格"}}
  });
 }
 async function openPriceManager(){
- try{await loadEventProducts()}catch(err){await Swal.fire({icon:"error",title:"無法載入商品定價",text:err.message,confirmButtonColor:"#8e254c"});return}
+ loadEventProducts();
  const fruit=PRODUCTS.fruit.price,pancake=PRODUCTS.pancake.price,set=PRODUCTS.set.price;
  const result=await Swal.fire({
   title:"商品定價管理",
-  html:'<div class="text-start"><div class="mb-3"><label class="form-label fw-bold">水果撈價格</label><div class="input-group"><span class="input-group-text">$</span><input id="price-fruit" type="number" min="0" max="100000" step="1" class="form-control" value="'+fruit+'"></div></div><div class="mb-3"><label class="form-label fw-bold">鬆餅價格</label><div class="input-group"><span class="input-group-text">$</span><input id="price-pancake" type="number" min="0" max="100000" step="1" class="form-control" value="'+pancake+'"></div></div><div class="mb-3"><label class="form-label fw-bold">套餐價格</label><div class="input-group"><span class="input-group-text">$</span><input id="price-set" type="number" min="0" max="100000" step="1" class="form-control" value="'+set+'"></div></div><hr><label class="form-label fw-bold">定價管理密碼</label><input id="price-admin-pin" type="password" class="form-control" autocomplete="current-password" placeholder="請輸入管理密碼"><div class="form-text">價格儲存後會同步更新到雲端商品設定，其他裝置重新載入也會套用新價格。</div></div>',
+  html:'<div class="text-start"><div class="mb-3"><label class="form-label fw-bold">水果撈價格</label><div class="input-group"><span class="input-group-text">$</span><input id="price-fruit" type="number" min="0" max="100000" step="1" class="form-control" value="'+fruit+'"></div></div><div class="mb-3"><label class="form-label fw-bold">鬆餅價格</label><div class="input-group"><span class="input-group-text">$</span><input id="price-pancake" type="number" min="0" max="100000" step="1" class="form-control" value="'+pancake+'"></div></div><div class="mb-3"><label class="form-label fw-bold">套餐價格</label><div class="input-group"><span class="input-group-text">$</span><input id="price-set" type="number" min="0" max="100000" step="1" class="form-control" value="'+set+'"></div></div><div class="alert alert-warning small mb-0">新價格只會儲存在目前這台裝置的瀏覽器。清除網站資料或更換裝置後，需要重新設定。</div></div>',
   showCancelButton:true,confirmButtonText:"儲存新定價",cancelButtonText:"取消",confirmButtonColor:"#8e254c",focusConfirm:false,
   preConfirm:()=>{
    const read=id=>{const el=document.getElementById(id),v=Number(el.value);if(el.value.trim()===""||!Number.isInteger(v)||v<0||v>100000){Swal.showValidationMessage("價格請輸入 0 至 100000 的整數。");return null}return v};
-   const products=[{code:"FRUIT",price:read("price-fruit")},{code:"PANCAKE",price:read("price-pancake")},{code:"SET",price:read("price-set")}];
-   if(products.some(x=>x.price===null))return false;
-   const pin=document.getElementById("price-admin-pin").value;
-   if(!pin){Swal.showValidationMessage("請輸入定價管理密碼。");return false}
-   return {products,admin_pin:pin};
+   const prices={FRUIT:read("price-fruit"),PANCAKE:read("price-pancake"),SET:read("price-set")};
+   if(Object.values(prices).some(x=>x===null))return false;
+   return prices;
   }
  });
  if(!result.isConfirmed)return;
- Swal.fire({title:"正在更新商品定價…",allowOutsideClick:false,allowEscapeKey:false,showConfirmButton:false,didOpen:()=>Swal.showLoading()});
  try{
-  const response=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({action:"update_event_product_prices",products:result.value.products,admin_pin:result.value.admin_pin})});
-  const raw=await response.text();let data;
-  try{data=JSON.parse(raw)}catch(e){throw new Error("GAS 回應格式不正確")}
-  if(!response.ok||!data||data.status!=="success")throw new Error(data&&data.message?data.message:"商品定價更新失敗");
-  await loadEventProducts();
-  Swal.close();
-  await Swal.fire({icon:"success",title:"商品定價已更新",text:"新價格已儲存至雲端，之後新增的交易會使用新價格。",confirmButtonColor:"#8e254c"});
+  localStorage.setItem(EVENT_PRICE_STORAGE_KEY,JSON.stringify(result.value));
+  loadEventProducts();
+  await Swal.fire({icon:"success",title:"本機定價已更新",text:"目前裝置後續新增的商品會使用新價格。",confirmButtonColor:"#8e254c"});
  }catch(err){
-  await Swal.fire({icon:"error",title:"定價更新失敗",text:err.message||"無法更新商品定價。",confirmButtonColor:"#8e254c"});
+  await Swal.fire({icon:"error",title:"儲存失敗",text:"瀏覽器無法儲存設定，請確認未封鎖網站儲存空間。",confirmButtonColor:"#8e254c"});
  }
 }
-
 function toggleHistory(){
  document.getElementById("history").classList.toggle("show");
  renderHistory();
@@ -382,7 +367,7 @@ async function showTransaction(i){
  await Swal.fire({icon:"success",title:"處理完成",text:"交易狀態已更新。",confirmButtonColor:"#8e254c"});
 }
 renderCart();
-loadEventProducts().catch(err=>{console.error("商品定價載入失敗",err);flashNotice("商品定價載入失敗，請重新整理頁面","error")});
+loadEventProducts();
 refreshEventHistory().catch(err=>console.error("活動交易紀錄同步失敗",err));
 </script>
 </body>
